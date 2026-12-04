@@ -219,7 +219,7 @@ h1,h2,h3,h4{font-family:var(--font-heading);line-height:1.15;letter-spacing:-.02
 
 .page-hero{position:relative;min-height:74vh;display:flex;align-items:flex-end;background-size:cover;background-position:center;background-color:var(--navy-950);overflow:hidden}
 .page-hero .hero-overlay{background:linear-gradient(90deg,rgba(5,12,28,.94) 0%,rgba(5,12,28,.7) 50%,rgba(5,12,28,.4) 100%)}
-.page-hero-content{position:relative;z-index:2;color:#fff;padding:11rem 0 5rem;max-width:760px}
+.page-hero-content{position:relative;right: 15rem;z-index:2;color:#fff;padding:11rem 0 5rem;max-width:760px}
 .page-hero-content h1{font-size:clamp(2.6rem,6vw,4.4rem);font-weight:800}
 .page-hero-text{color:#d7e3fb;font-size:clamp(1rem,1.6vw,1.18rem);margin-top:1.2rem;max-width:620px}
 .breadcrumb{margin-top:1.8rem;font-size:.85rem;color:#9fb4d6;letter-spacing:.04em}
