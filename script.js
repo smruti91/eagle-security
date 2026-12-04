@@ -101,7 +101,7 @@ const galleryItems = [...document.querySelectorAll('.gallery-item')];
 if (filterBar) {
   filterBar.addEventListener('click', e => {
     const btn = e.target.closest('.filter-btn');
-    if (!btn) return;
+    if (!btn || !btn.dataset.filter) return;
     filterBar.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     const cat = btn.dataset.filter;
@@ -145,3 +145,155 @@ if (contactForm) {
     contactForm.reset();
   });
 }
+
+/* =====================================================================
+   MOTION LAYER · parallax, progress, staggered reveals, image shuffle
+   ===================================================================== */
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* Scroll progress bar */
+const progress = document.createElement('div');
+progress.className = 'scroll-progress';
+progress.setAttribute('aria-hidden', 'true');
+document.body.prepend(progress);
+
+/* Hero scroll cue */
+const heroSection = document.querySelector('.hero');
+if (heroSection && !heroSection.querySelector('.scroll-cue')) {
+  const cue = document.createElement('div');
+  cue.className = 'scroll-cue';
+  cue.setAttribute('aria-hidden', 'true');
+  cue.innerHTML = '<span class="cue-mouse"></span><span>Scroll</span>';
+  heroSection.appendChild(cue);
+}
+
+/* Random security image pool (all local, no third-party requests) */
+const IMG = name => './images/' + name + '.png';
+const SECURITY_POOL = {
+  hero: ['slide1', 'slide2', 'slide3', 'service1', 'service2', 'service3', 'trained', 'leader', 'bank', 'it-park'],
+  security: ['slide1', 'slide2', 'slide3', 'service1', 'service2', 'service3', 'trained', 'leader', 'bank', 'hospital', 'helthcare'],
+  corporate: ['company', 'it-park', 'leader', 'bank', 'slide2', 'service2'],
+  events: ['trained', 'slide3', 'shop', 'slide1', 'leader'],
+  industrial: ['logistic', 'hospital', 'company', 'service3', 'shop', 'it-park']
+};
+SECURITY_POOL.all = [...new Set([...SECURITY_POOL.security, ...SECURITY_POOL.corporate, ...SECURITY_POOL.industrial])];
+
+let lastPicked = '';
+function pickImage(group, thumb = false) {
+  const pool = SECURITY_POOL[group] || SECURITY_POOL.all;
+  let choice = pool[Math.floor(Math.random() * pool.length)];
+  if (pool.length > 1 && choice === lastPicked) {
+    choice = pool[(pool.indexOf(choice) + 1) % pool.length];
+  }
+  lastPicked = choice;
+  return thumb ? './images/thumbs/' + choice + '.webp' : IMG(choice);
+}
+
+/* Shuffle gallery photography while keeping category intent */
+document.querySelectorAll('.gallery-item').forEach(item => {
+  const img = item.querySelector('img');
+  if (img && /picsum\.photos/.test(img.src)) {
+    img.src = pickImage(item.dataset.cat || 'all', true);
+  }
+});
+
+/* Shuffle testimonial portraits */
+document.querySelectorAll('.testi > img').forEach(img => {
+  if (/picsum\.photos/.test(img.src)) img.src = pickImage('security', true);
+});
+
+/* On-demand gallery shuffle */
+const shuffleBtn = document.getElementById('shuffleBtn');
+if (shuffleBtn) {
+  shuffleBtn.addEventListener('click', () => {
+    document.querySelectorAll('.gallery-item').forEach(item => {
+      const img = item.querySelector('img');
+      if (!img) return;
+      item.classList.add('shuffling');
+      img.onload = () => item.classList.remove('shuffling');
+      img.src = pickImage(item.dataset.cat || 'all', true);
+      setTimeout(() => item.classList.remove('shuffling'), 900);
+    });
+  });
+}
+
+/* Shuffle parallax showcase layers */
+document.querySelectorAll('.parallax-panel').forEach(el => {
+  el.style.backgroundImage = "url('" + pickImage('hero') + "')";
+});
+
+/* Stagger reveal children of grids */
+document.querySelectorAll('.cards-3,.stats-grid,.values-grid,.mv-grid,.services-grid,.process-grid,.gallery-grid').forEach(grid => {
+  [...grid.children].forEach((child, i) => child.style.setProperty('--d', ((i % 6) * 0.09).toFixed(2) + 's'));
+});
+
+/* Observe all reveal flavours */
+const extraReveals = document.querySelectorAll('.reveal-left,.reveal-right,.reveal-zoom');
+if (extraReveals.length) {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting) {
+        en.target.classList.add('in');
+        obs.unobserve(en.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  extraReveals.forEach(el => obs.observe(el));
+}
+
+/* About section: play its rise animation on page load */
+const riseUps = document.querySelectorAll('.rise-up');
+if (riseUps.length) {
+  const playRise = () => setTimeout(() => riseUps.forEach(el => el.classList.add('in')), 80);
+  if (document.readyState === 'complete') playRise();
+  else window.addEventListener('load', playRise);
+}
+
+/* Register parallax layers */
+document.querySelectorAll('.hero-slide,.page-hero').forEach(el => el.setAttribute('data-parallax', '0.22'));
+document.querySelectorAll('.about-media img,.map-band>img').forEach(el => el.setAttribute('data-parallax-img', '0.18'));
+
+const parallaxLayers = [...document.querySelectorAll('[data-parallax]')].map(el => ({
+  el,
+  speed: parseFloat(el.dataset.parallax) || 0.2
+}));
+const parallaxImages = [...document.querySelectorAll('[data-parallax-img]')].map(el => ({
+  el,
+  speed: parseFloat(el.dataset.parallaxImg) || 0.18
+}));
+
+let ticking = false;
+function onFrame() {
+  const vh = window.innerHeight;
+  const maxScroll = Math.max(document.documentElement.scrollHeight - vh, 1);
+  progress.style.transform = 'scaleX(' + Math.min(window.scrollY / maxScroll, 1).toFixed(4) + ')';
+
+  if (!reduceMotion) {
+    parallaxLayers.forEach(({ el, speed }) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom < -150 || rect.top > vh + 150) return;
+      const rel = (vh / 2 - (rect.top + rect.height / 2)) / (vh / 2 + rect.height / 2);
+      const shift = Math.max(-1, Math.min(1, rel)) * speed * 150;
+      el.style.setProperty('--py', shift.toFixed(1) + 'px');
+    });
+    parallaxImages.forEach(({ el, speed }) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom < -150 || rect.top > vh + 150) return;
+      const rel = (vh / 2 - (rect.top + rect.height / 2)) / (vh / 2 + rect.height / 2);
+      const shift = -Math.max(-1, Math.min(1, rel)) * speed * 80;
+      el.style.transform = 'translate3d(0,' + shift.toFixed(1) + 'px,0) scale(1.1)';
+    });
+  }
+  ticking = false;
+}
+function requestFrame() {
+  if (!ticking) {
+    ticking = true;
+    requestAnimationFrame(onFrame);
+  }
+}
+window.addEventListener('scroll', requestFrame, { passive: true });
+window.addEventListener('resize', requestFrame);
+window.addEventListener('load', requestFrame);
+requestFrame();
